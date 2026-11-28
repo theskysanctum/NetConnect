@@ -32,8 +32,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-  private static final String PREFS = "netconnect";
-  private static final String ADDRESS = "address";
+  // Shared with NotificationRelay: where the computer is, and the token it posts notifications with.
+  static final String PREFS = "netconnect";
+  static final String ADDRESS = "address";
+  static final String TOKEN = "token";
   private static final int BACKGROUND = 0xFF0F1012;
   private static final int INK = 0xFFF2F3F5;
   private static final int MUTED = 0xFF9AA2AD;
@@ -110,7 +112,6 @@ public class MainActivity extends Activity {
       web.setBackgroundColor(BACKGROUND);
       // The page asks for notification access through this; the relay pushes what arrives back in.
       web.addJavascriptInterface(new Bridge(), "NetConnect");
-      NotificationRelay.attach(web);
       web.setWebViewClient(
           new WebViewClient() {
             @Override
@@ -194,6 +195,17 @@ public class MainActivity extends Activity {
       return enabled != null && enabled.contains(getPackageName());
     }
 
+    /**
+     * The pairing token, handed over by the page once it has one. The background relay posts with
+     * it, so notifications keep arriving after the page (and this activity) are gone. An empty
+     * string forgets it, which is how forgetting the computer also stops the relaying.
+     */
+    @JavascriptInterface
+    public void rememberToken(String token) {
+      String value = token == null ? "" : token.trim();
+      prefs().edit().putString(TOKEN, value).apply();
+    }
+
     @JavascriptInterface
     public void enableNotifications() {
       runOnUiThread(
@@ -232,7 +244,6 @@ public class MainActivity extends Activity {
   @Override
   protected void onDestroy() {
     if (web != null) {
-      NotificationRelay.detach(web);
       web.destroy();
     }
     web = null;

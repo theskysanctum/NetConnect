@@ -55,5 +55,12 @@ meant for a store.
 ## Notifications
 
 `NotificationRelay` is a `NotificationListenerService`: Android only binds it after the user grants
-Notification access, and it forwards each posted notification to the page, which sends it to the
-paired computer. Nothing leaves the local network.
+Notification access, and it forwards each posted notification to the paired computer. Nothing leaves
+the local network.
+
+It works on its own, without the page or the WebView: each notification becomes one small POST to
+the computer's `/notify` endpoint, authenticated with the pairing token the page hands over
+(`NetConnect.rememberToken`) the first time it is open with a pairing. Android binds the listener
+whenever a notification is posted, so notifications still reach the computer while the app is in the
+background or closed — no foreground service and no socket to keep alive. Until the page has passed
+the token over once, the relay has nothing to post with and stays quiet.
